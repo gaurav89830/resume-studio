@@ -68,6 +68,10 @@ different TeX image.
 - **Save** — `Cmd/Ctrl+S` or the Save button writes back to the `.tex` file.
   Switching files with unsaved changes prompts first.
 - **Compile** — `Cmd/Ctrl+Enter` or the Compile button forces a recompile.
+- **Jump to source** — double-click anywhere on the PDF to jump the editor to
+  the matching line (SyncTeX reverse lookup). Text in the PDF is selectable.
+- **Find in source** — `Cmd/Ctrl+F` opens a search bar over the LaTeX source
+  (match count, `Enter`/`Shift+Enter` to cycle, `Cmd/Ctrl+G` for next, `Esc` closes).
 - **Download PDF** — downloads the last successful compile, named after the
   `.tex` file.
 - **Errors** — on compile failure, the relevant excerpt of the LaTeX log slides
