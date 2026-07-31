@@ -7,9 +7,9 @@ const { promisify } = require('util');
 const execFileAsync = promisify(execFile);
 
 const ROOT = path.join(__dirname, '..');
-const RESUMES_DIR = path.join(ROOT, 'resumes');
+const RESUMES_DIR = path.join(ROOT, 'resume-latest');
 const BUILD_DIR = path.join(ROOT, 'build');
-const PUBLISHED_DIR = path.join(ROOT, 'published');
+const PUBLISHED_DIR = path.join(ROOT, 'resume-published');
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const PORT = process.env.PORT || 3131;
 const DOCKER_IMAGE = process.env.TEX_DOCKER_IMAGE || 'texlive/texlive:latest';
@@ -206,7 +206,7 @@ app.post('/api/compile', async (req, res) => {
   }
 });
 
-// Compile the given source and drop the PDF into published/ (tracked in git,
+// Compile the given source and drop the PDF into resume-published/ (tracked in git,
 // picked up by the CI upload workflow on push).
 app.post('/api/publish', async (req, res) => {
   const name = safeName(req.body.name);
@@ -223,7 +223,7 @@ app.post('/api/publish', async (req, res) => {
     const pdfName = name.replace(/\.tex$/, '.pdf');
     await fs.mkdir(PUBLISHED_DIR, { recursive: true });
     await fs.writeFile(path.join(PUBLISHED_DIR, pdfName), result.pdf);
-    res.json({ ok: true, path: 'published/' + pdfName });
+    res.json({ ok: true, path: 'resume-published/' + pdfName });
   } catch (err) {
     res.status(500).json({ error: String(err.message || err) });
   }

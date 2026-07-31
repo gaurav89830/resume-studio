@@ -61,7 +61,7 @@ different TeX image.
 
 ## Using the app
 
-- **Versions** — every `.tex` file in `resumes/` is a resume version, switchable
+- **Versions** — every `.tex` file in `resume-latest/` is a resume version, switchable
   from the dropdown in the header. **+ New version** clones the current buffer
   into a new file (e.g. `gaurav-backend-2026.tex`) so you can tailor per role.
 - **Auto-compile** — recompiles ~1.2 s after you stop typing (toggle in header).
@@ -84,7 +84,8 @@ different TeX image.
 resume-studio/
 ├── server/index.js    # Express server: file CRUD + compile endpoints
 ├── public/index.html  # single-file frontend (CodeMirror via CDN)
-├── resumes/           # your .tex resume versions (tracked in git)
+├── resume-latest/     # your .tex resume versions (tracked in git)
+├── resume-published/  # PDFs from the Publish button (tracked, uploaded by CI)
 ├── build/             # throwaway compile artifacts (gitignored)
 └── package.json
 ```
@@ -105,7 +106,7 @@ Example: compile from the command line without the UI —
 ```sh
 curl -s -X POST localhost:3131/api/compile \
   -H 'Content-Type: application/json' \
-  -d "$(jq -Rs '{content: .}' < resumes/gaurav-sharma.tex)" \
+  -d "$(jq -Rs '{content: .}' < resume-latest/gaurav-sharma.tex)" \
   -o resume.pdf
 ```
 
@@ -131,13 +132,13 @@ curl -s -X POST localhost:3131/api/compile \
 ## Publishing to Supabase Storage
 
 The **Publish** button in the header compiles the current file and writes the
-PDF to `published/` (the one folder where PDFs are tracked in git). On every
-push to `main` that touches `published/**`, the GitHub Action
+PDF to `resume-published/` (the one folder where PDFs are tracked in git). On every
+push to `main` that touches `resume-published/**`, the GitHub Action
 (`.github/workflows/publish-resumes.yml`) uploads everything in that folder
 (upsert) to the `resume-studio` Supabase Storage bucket via the storage REST
 API. It can also be run manually from the Actions tab (workflow_dispatch).
 
-Flow: edit → **Publish** → `git add published/ && git commit && git push` →
+Flow: edit → **Publish** → `git add resume-published/ && git commit && git push` →
 Action uploads → PDF is live in the bucket.
 
 One-time setup: add a repo secret named **`SUPABASE_KEY`** (GitHub → repo →

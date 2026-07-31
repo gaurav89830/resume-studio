@@ -1,7 +1,7 @@
 node_modules/
 build/
 *.pdf
-!published/*.pdf
+!resume-published/*.pdf
 *.log
 *.aux
 *.out

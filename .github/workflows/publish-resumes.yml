@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'published/**'
+      - 'resume-published/**'
       - '.github/workflows/publish-resumes.yml'
   workflow_dispatch:
 
@@ -21,9 +21,9 @@ jobs:
           BUCKET: resume-studio
         run: |
           shopt -s nullglob
-          files=(published/*.pdf)
+          files=(resume-published/*.pdf)
           if [ ${#files[@]} -eq 0 ]; then
-            echo "published/ has no PDFs — nothing to upload"
+            echo "resume-published/ has no PDFs — nothing to upload"
             exit 0
           fi
           for pdf in "${files[@]}"; do
