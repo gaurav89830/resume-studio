@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Resume Studio</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-darker.min.css">
+<style>
+  :root {
+    --bg: #1a1d23;
+    --panel: #22262e;
+    --border: #333947;
+    --text: #d7dae0;
+    --accent: #4f9cf9;
+    --green: #3fb950;
+    --red: #f85149;
+    --amber: #d29922;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; flex-direction: column;
+    background: var(--bg); color: var(--text);
+    font: 13px/1.4 -apple-system, "Segoe UI", sans-serif;
+  }
+
+  header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 14px; background: var(--panel);
+    border-bottom: 1px solid var(--border); flex: 0 0 auto;
+  }
+  header .logo { font-weight: 700; font-size: 15px; letter-spacing: .3px; }
+  header .logo span { color: var(--accent); }
+
+  select, button {
+    background: #2b3038; color: var(--text);
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 12px; font-size: 13px; cursor: pointer;
+  }
+  button:hover, select:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.primary:hover { filter: brightness(1.1); }
+  button:disabled { opacity: .5; cursor: default; }
+
+  .spacer { flex: 1; }
+  #status { font-size: 12px; display: flex; align-items: center; gap: 6px; }
+  #status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); }
+  #status.ok .dot { background: var(--green); }
+  #status.busy .dot { background: var(--amber); animation: pulse 1s infinite; }
+  #status.err .dot { background: var(--red); }
+  @keyframes pulse { 50% { opacity: .3; } }
+
+  label.toggle { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #9aa1ad; cursor: pointer; user-select: none; }
+
+  main { display: flex; flex: 1 1 auto; min-height: 0; }
+  #editor-pane { flex: 1; min-width: 0; display: flex; flex-direction: column; border-right: 1px solid var(--border); }
+  #editor-pane .CodeMirror { flex: 1; height: auto; font-size: 13px; font-family: "SF Mono", Menlo, monospace; }
+  #divider { flex: 0 0 5px; cursor: col-resize; background: var(--border); }
+  #divider:hover { background: var(--accent); }
+  #preview-pane { flex: 1; min-width: 0; display: flex; flex-direction: column; background: #14161a; }
+  #pdf-frame { flex: 1; border: 0; width: 100%; background: #14161a; }
+  #pdf-empty {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    color: #6a7180; font-size: 14px; text-align: center; padding: 20px;
+  }
+
+  #log-drawer {
+    flex: 0 0 auto; max-height: 40%; overflow: auto; display: none;
+    background: #16181d; border-top: 2px solid var(--red);
+    padding: 10px 14px; font: 11px/1.5 Menlo, monospace;
+    white-space: pre-wrap; color: #e0a0a0;
+  }
+  #log-drawer.visible { display: block; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Resume<span>Studio</span></div>
+  <select id="file-select" title="Resume version"></select>
+  <button id="new-btn" title="Create a new version (copy of current)">+ New version</button>
+  <button id="save-btn" title="Save (Cmd+S)">Save</button>
+  <div class="spacer"></div>
+  <label class="toggle"><input type="checkbox" id="auto-compile" checked> auto-compile</label>
+  <div id="status"><div class="dot"></div><span id="status-text">idle</span></div>
+  <button id="compile-btn" title="Compile (Cmd+Enter)">Compile</button>
+  <button id="download-btn" class="primary" disabled>Download PDF</button>
+</header>
+
+<main>
+  <div id="editor-pane"><textarea id="editor"></textarea></div>
+  <div id="divider"></div>
+  <div id="preview-pane">
+    <div id="pdf-empty">Compile to see the PDF preview</div>
+    <iframe id="pdf-frame" style="display:none" title="PDF preview"></iframe>
+    <div id="log-drawer"></div>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/stex/stex.min.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+
+const editor = CodeMirror.fromTextArea($('editor'), {
+  mode: 'stex',
+  theme: 'material-darker',
+  lineNumbers: true,
+  lineWrapping: true,
+  tabSize: 2,
+});
+
+let currentFile = null;
+let currentPdfUrl = null;
+let dirty = false;
+let compileTimer = null;
+let compileSeq = 0;
+
+function setStatus(state, text) {
+  $('status').className = state;
+  $('status-text').textContent = text;
+}
+
+async function api(path, opts) {
+  const res = await fetch(path, opts);
+  return res;
+}
+
+async function loadFileList(selectName) {
+  const res = await api('/api/files');
+  const { files } = await res.json();
+  const sel = $('file-select');
+  sel.innerHTML = '';
+  for (const f of files) {
+    const opt = document.createElement('option');
+    opt.value = f.name;
+    opt.textContent = f.name;
+    sel.appendChild(opt);
+  }
+  if (selectName && files.some((f) => f.name === selectName)) sel.value = selectName;
+  return files;
+}
+
+async function openFile(name) {
+  const res = await api('/api/files/' + encodeURIComponent(name));
+  if (!res.ok) return;
+  const { content } = await res.json();
+  currentFile = name;
+  editor.setValue(content);
+  dirty = false;
+  document.title = name + ' — Resume Studio';
+  compileNow();
+}
+
+async function saveFile() {
+  if (!currentFile) return;
+  await api('/api/files/' + encodeURIComponent(currentFile), {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ content: editor.getValue() }),
+  });
+  dirty = false;
+  setStatus('ok', 'saved');
+}
+
+function showLog(text) {
+  const drawer = $('log-drawer');
+  if (!text) { drawer.classList.remove('visible'); drawer.textContent = ''; return; }
+  // Show only the error region of the LaTeX log to keep it readable
+  const lines = text.split('\n');
+  const errIdx = lines.findIndex((l) => l.startsWith('!'));
+  const excerpt = errIdx >= 0 ? lines.slice(Math.max(0, errIdx - 2), errIdx + 15).join('\n') : lines.slice(-30).join('\n');
+  drawer.textContent = excerpt;
+  drawer.classList.add('visible');
+}
+
+async function compileNow() {
+  const seq = ++compileSeq;
+  setStatus('busy', 'compiling…');
+  $('compile-btn').disabled = true;
+  try {
+    const res = await api('/api/compile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content: editor.getValue() }),
+    });
+    if (seq !== compileSeq) return; // a newer compile superseded this one
+    if (res.ok) {
+      const blob = await res.blob();
+      if (currentPdfUrl) URL.revokeObjectURL(currentPdfUrl);
+      currentPdfUrl = URL.createObjectURL(blob);
+      const frame = $('pdf-frame');
+      frame.src = currentPdfUrl + '#toolbar=0&navpanes=0&view=FitH';
+      frame.style.display = '';
+      $('pdf-empty').style.display = 'none';
+      $('download-btn').disabled = false;
+      showLog(null);
+      setStatus('ok', 'compiled');
+    } else {
+      const body = await res.json().catch(() => ({}));
+      showLog(body.log || body.error || 'compile failed');
+      setStatus('err', res.status === 503 ? 'no LaTeX backend' : 'compile error');
+    }
+  } catch (e) {
+    if (seq === compileSeq) setStatus('err', 'server unreachable');
+  } finally {
+    if (seq === compileSeq) $('compile-btn').disabled = false;
+  }
+}
+
+function scheduleCompile() {
+  if (!$('auto-compile').checked) return;
+  clearTimeout(compileTimer);
+  compileTimer = setTimeout(compileNow, 1200);
+}
+
+editor.on('change', () => {
+  dirty = true;
+  setStatus('', 'unsaved changes');
+  scheduleCompile();
+});
+
+$('file-select').addEventListener('change', async (e) => {
+  if (dirty && !confirm('Discard unsaved changes in ' + currentFile + '?')) {
+    e.target.value = currentFile;
+    return;
+  }
+  openFile(e.target.value);
+});
+
+$('new-btn').addEventListener('click', async () => {
+  const name = prompt('New version file name (e.g. gaurav-backend-2026.tex):');
+  if (!name) return;
+  const fileName = name.endsWith('.tex') ? name : name + '.tex';
+  await api('/api/files/' + encodeURIComponent(fileName), {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ content: editor.getValue() }),
+  });
+  await loadFileList(fileName);
+  currentFile = fileName;
+  dirty = false;
+  document.title = fileName + ' — Resume Studio';
+  setStatus('ok', 'created ' + fileName);
+});
+
+$('save-btn').addEventListener('click', saveFile);
+$('compile-btn').addEventListener('click', compileNow);
+
+$('download-btn').addEventListener('click', () => {
+  if (!currentPdfUrl) return;
+  const a = document.createElement('a');
+  a.href = currentPdfUrl;
+  a.download = (currentFile || 'resume').replace(/\.tex$/, '') + '.pdf';
+  a.click();
+});
+
+document.addEventListener('keydown', (e) => {
+  const mod = e.metaKey || e.ctrlKey;
+  if (mod && e.key === 's') { e.preventDefault(); saveFile(); }
+  if (mod && e.key === 'Enter') { e.preventDefault(); compileNow(); }
+});
+
+window.addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
+
+// Draggable divider
+(() => {
+  const divider = $('divider');
+  const editorPane = $('editor-pane');
+  let dragging = false;
+  divider.addEventListener('mousedown', () => { dragging = true; document.body.style.userSelect = 'none'; });
+  window.addEventListener('mouseup', () => { dragging = false; document.body.style.userSelect = ''; });
+  window.addEventListener('mousemove', (e) => {
+    if (!dragging) return;
+    const pct = (e.clientX / window.innerWidth) * 100;
+    if (pct > 20 && pct < 80) editorPane.style.flex = `0 0 ${pct}%`;
+  });
+})();
+
+// Boot
+(async () => {
+  const status = await (await api('/api/status')).json();
+  if (!status.backend) {
+    setStatus('err', 'no LaTeX backend');
+    showLog('No LaTeX compiler found.\nInstall locally:  brew install texlive\nOr via docker:    docker pull ' + status.dockerImage);
+  }
+  const files = await loadFileList();
+  if (files.length) openFile($('file-select').value);
+})();
+</script>
+</body>
+</html>

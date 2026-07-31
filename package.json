@@ -1,0 +1,13 @@
+{
+  "name": "resume-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local Overleaf-style resume editor: LaTeX on the left, live PDF preview on the right.",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js"
+  },
+  "dependencies": {
+    "express": "^4.19.0"
+  }
+}

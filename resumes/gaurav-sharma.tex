@@ -1,0 +1,256 @@
+%-----------RESUME SECTIONS-----------
+% Include the list of sections in your document as a comment
+% This will help you remember the structure of your resume
+
+% Education
+% Technical Skills
+% Experience
+% Projects
+% Certifications
+% Achievements
+% ...
+
+\documentclass[letterpaper,11pt]{article}
+
+\usepackage{latexsym}
+\usepackage[empty]{fullpage}
+\usepackage{titlesec}
+\usepackage{marvosym}
+\usepackage[usenames,dvipsnames]{color}
+\usepackage{verbatim}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage[english]{babel}
+\usepackage{tabularx}
+\input{glyphtounicode}
+\usepackage{fontawesome5} % For logos/icons
+\usepackage{graphicx}
+\usepackage{charter} % Serif font
+\usepackage{parskip} % optional: better spacing
+\usepackage[a4paper, margin=1in]{geometry}
+
+
+%----------FONT OPTIONS----------
+% sans-serif
+% \usepackage[sfdefault]{FiraSans}
+% \usepackage[sfdefault]{roboto}
+% \usepackage[sfdefault]{noto-sans}
+% \usepackage[default]{sourcesanspro}
+
+% serif
+% \usepackage{CormorantGaramond}
+% \usepackage{charter}
+
+
+\pagestyle{fancy}
+\fancyhf{} % clear all header and footer fields
+\fancyfoot{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% Adjust margins
+\addtolength{\oddsidemargin}{-0.5in}
+\addtolength{\evensidemargin}{-0.5in}
+\addtolength{\textwidth}{1in}
+\addtolength{\topmargin}{-.5in}
+\addtolength{\textheight}{1.0in}
+
+\urlstyle{same}
+
+\raggedbottom
+\raggedright
+\setlength{\tabcolsep}{0in}
+
+% Sections formatting
+\titleformat{\section}{
+  \vspace{-4pt}\scshape\raggedright\large
+}{}{0em}{}[\color{black}\titlerule \vspace{-5pt}]
+
+% Ensure that generate pdf is machine readable/ATS parsable
+\pdfgentounicode=1
+
+%-------------------------
+% Custom commands
+\newcommand{\resumeItem}[1]{
+  \item\small{
+    {#1 \vspace{-2pt}}
+  }
+}
+
+\newcommand{\resumeSubheading}[4]{
+  \vspace{-2pt}\item
+    \begin{tabular*}{0.97\textwidth}[t]{l@{\extracolsep{\fill}}r}
+      \textbf{#1} & #2 \\
+      \textit{\small#3} & \textit{\small #4} \\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\newcommand{\resumeSubheadingCompany}[4]{
+  \vspace{-2pt}\item
+    \begin{tabular*}{0.97\textwidth}[t]{l@{\extracolsep{\fill}}r}
+      \textbf{\large\color{NavyBlue}#1} & #2 \\
+      \textit{\small#3} & \textit{\small #4} \\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\newcommand{\resumeSubSubheading}[2]{
+    \item
+    \begin{tabular*}{0.97\textwidth}{l@{\extracolsep{\fill}}r}
+      \textit{\small#1} & \textit{\small #2} \\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\newcommand{\resumeProjectHeading}[2]{
+    \item
+    \begin{tabular*}{0.97\textwidth}{l@{\extracolsep{\fill}}r}
+      \small#1 & #2 \\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\newcommand{\resumeSubItem}[1]{\resumeItem{#1}\vspace{-4pt}}
+
+\renewcommand\labelitemii{$\vcenter{\hbox{\tiny$\bullet$}}$}
+
+\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0.15in, label={}]}
+\newcommand{\resumeSubHeadingListEnd}{\end{itemize}}
+\newcommand{\resumeItemListStart}{\begin{itemize}}
+\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-5pt}}
+
+\newcommand{\iconaligned}[1]{\raisebox{-0.15em}{#1}} % small downward shift
+
+%-------------------------------------------
+%%%%%%  RESUME STARTS HERE  %%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\begin{document}
+
+%----------HEADING----------
+% \begin{tabular*}{\textwidth}{l@{\extracolsep{\fill}}r}
+%   \textbf{\href{http://sourabhbajaj.com/}{\Large Sourabh Bajaj}} & Email : \href{mailto:sourabh@sourabhbajaj.com}{sourabh@sourabhbajaj.com}\\
+%   \href{http://sourabhbajaj.com/}{http://www.sour3abhbajaj.com} & Mobile : +1-123-456-7890 \\
+% \end{tabular*}
+\begin{center}
+    {\Huge \textbf{Gaurav Sharma}} \\[6pt]
+    \small
+    \iconaligned{\faPhone}~+91-8527990581 \quad
+    \iconaligned{\faEnvelope}~\href{mailto:gaurav89830@gmail.com}{gaurav89830@gmail.com} \quad
+    \iconaligned{\faLinkedin}~\href{https://linkedin.com/in/gaurav89830}{linkedin/gaurav89830} \quad
+    \iconaligned{\faGithub}~\href{https://github.com/gaurav89830}
+    {github/gaurav89830} \quad
+    % \iconaligned{\faCode}~\href{https://leetcode.com/gaurav89830}{leetcode/gaurav89830}
+\end{center}
+
+
+%-----------EXPERIENCE-----------
+\section{Experience}
+  \resumeSubHeadingListStart
+      \resumeSubheadingCompany
+      {Intervue.io (Shark Tank S3)}{Oct 2024 -- Present}
+      {Software Development Engineer}{Onsite - Bangalore, India}
+\resumeItemListStart
+        \resumeItem{Engineered platform APIs for external consumption, with comprehensive documentation, and added integrations with \textbf{Workable}, \textbf{Lever}, \textbf{Zoho Recruit}, and custom ATS systems (\textbf{\$250K+} revenue)}
+        \resumeItem{Resolved high-latency API bottleneck in Intervue's core hiring flow, cutting response time from 5sec to under 300ms (\textbf{~94\%} faster)}
+        \resumeItem{Redesigned the core role creation flow with RAG integration, adding a review dashboard to reduce SME effort and enable requirement-specific adjustments, saving \textbf{40\%} manual time.}
+        \resumeItem{Offloaded communication-related asynchronous tasks from the main server via message queues to a dedicated processing service, boosting throughput by \textbf{60\%} and enabling smooth scaling during peak traffic.}
+        \resumeItem{Shipped real-time interview monitoring with automated snapshots (stored in \textbf{S3}), analyzed using \textbf{LLM}, and dashboard alerts, improving visibility and cutting manual review by \textbf{50\%}.}
+        \resumeItem{Architected a config-driven table builder with infinite scroll and configs to manage interview records, boosting operations flexibility, scalability, and reducing dev time by \textbf{40\%}}
+        % \resumeItem{Integrated exponential backoff with \textbf{SQS} to handle webhook retries, reducing failure rate by \textbf{~85\%} and significantly improving delivery reliability.}
+        \resumeItem{Improved message delivery reliability by \textbf{35\%} by upgrading template handling and delivery logic, while simplifying template tracking and management.}
+        \resumeItem{Designed and implemented hierarchical account and credit management for enterprise clients, enabling scalable usage control and detailed tracking across sub-accounts.}
+\resumeItemListEnd
+\vspace{2pt}
+        \resumeSubheadingCompany
+      {Intervue.io}{Mar 2024 -- Sept 2024}
+      {Software Development Engineer Intern}{Onsite - Bangalore, India}
+      \resumeItemListStart
+        \resumeItem{Revamped mock interview and payment flows (\textbf{Next.js}), improving UX, Performance, and payment flow, leading to a \textbf{2x} increase in engagement and form completions via organic traffic.}
+        \resumeItem{Used \textbf{New Relic} to analyze logs and investigate production issues, ensuring timely fixes and platform stability}
+        \resumeItem{Streamlined repetitive Ops workflows and \textbf{data ingestion} by automating internal tools, reducing manual workload by \textbf{60\%} and enabling KAMs to operate more efficiently at scale.}
+        \resumeItem{Developed features to generate candidate performance reports with detailed feedback and assessments, and functionality to export various types of data into CSV formats as required by different teams.}
+      \resumeItemListEnd
+
+
+
+% -----------Multiple Positions Heading-----------
+%    \resumeSubSubheading
+%     {Software Engineer I}{Oct 2014 - Sep 2016}
+%     \resumeItemListStart
+%        \resumeItem{Apache Beam}
+%          {Apache Beam is a unified model for defining both batch and streaming data-parallel processing pipelines}
+%     \resumeItemListEnd
+%    \resumeSubHeadingListEnd
+%-------------------------------------------
+
+  \resumeSubHeadingListEnd
+
+
+
+%-----------PROGRAMMING SKILLS-----------
+\section{Technical Skills}
+\begin{itemize}[leftmargin=0.15in, label={}]
+    \small{\item{
+        \textbf{Languages}: JavaScript, Typescript, Java, SQL. \\
+        \textbf{Frontend}: React, Next.js, Zustand, HTML, CSS, Tailwind CSS. \\
+        \textbf{Backend}: Node.js, Express.js, PostgreSQL, Redis, AWS( Lambda, S3, SQS). \\
+        \textbf{Tools}: Jenkins, Docker, Git, Postman, New Relic, Figma, Jira. \\
+        % \textbf{Other}: Algorithms, Object-Oriented Programming, Data Structures, Computer Networking, Operating Systems.
+    }}
+\end{itemize}
+
+%-----------PROJECTS-----------
+\section{Projects}
+    \resumeSubHeadingListStart
+        \resumeProjectHeading
+          {\textbf{Instavote} $|$ \emph{Socket.io, Express, React, Zustand | \href{https://github.com/gaurav89830/Instavote-frontend}{Github}}}{}
+          \resumeItemListStart
+        \resumeItem{Built \textbf{real-time} polling application with separate teacher and student interfaces, enabling live question distribution and instant vote collection across multiple concurrent sessions using \textbf{sockets}.}
+        \resumeItem{Designed features for teachers to create polls, configure poll duration and display real-time vote percentages, participation metrics, and poll statistics.}
+            %\resumeItem{Implemented real-time stats display: WPM, mistakes, and timer countdown.}
+          \resumeItemListEnd
+      \resumeProjectHeading
+          {\textbf{IPO Alert} $|$ \emph{Next.js, JavaScript, Cheerio, Express.js, Node-mailer, Tailwind CSS, Shadcnui | \href{https://github.com/gaurav89830}{Github} \href{}{}}}{}
+          \resumeItemListStart
+        \resumeItem{Built IPO tracking backend using Cheerio to scrape and merge listings across multiple sources; triggered email alerts for IPOs of interest.}
+        \resumeItem{Implemented Node-mailer to alert users when a certain IPO trigger is hit.}
+        % \resumeItem{Used Next.js to make the application faster and implemented debouncing to reduce server stress.}
+
+          \resumeItemListEnd
+      \resumeProjectHeading
+          {\textbf{Fastype.tech} $|$ \emph{TailwindCSS, JavaScript, Node.js, HTML, CSS, Github-Pages | \href{https://github.com/gaurav89830/Fastype}{Github}, \href{https://gaurav89830.github.io/Fastype/}{Live}}}{}
+          \resumeItemListStart
+            \resumeItem{Designed and built a dynamic typing test website that measures typing speed and accuracy, enhancing users' typing skills.}
+            \resumeItem{Used Tailwind CSS to create a responsive frontend, ensuring optimal user experience across various devices.}
+            %\resumeItem{Implemented real-time stats display: WPM, mistakes, and timer countdown.}
+          \resumeItemListEnd
+
+    \resumeSubHeadingListEnd
+
+
+
+%-----------EDUCATION-----------
+\section{Education}
+  \resumeSubHeadingListStart
+    \resumeSubheading
+      {Guru Gobind Singh Indraprastha University}{New Delhi, India}
+      {Bachelor of Technology - Information Technology  |\textbf{ CGPA: 9.1}}{Aug. 2020 -- July 2024}
+  %   \resumeSubheading
+  %     {New Delhi Public School}{New Delhi, India}
+  %     {Higher Secondary Schooling, Central Board of Secondary Education   | 82.6\%}{Apr. 2017 -- Mar 2019}
+  \resumeSubHeadingListEnd
+
+
+
+
+%-------------------------------------------
+%-----------Certifications-----------
+% \section{Certifications}
+%  \begin{itemize}[leftmargin=0.15in, label={}]
+%     \small{\item{
+%     \textbf{Data Structures and Algorithms in Java}{  - Coding Ninjas | \href{https://certificate.codingninjas.com/verify/17c3d67a7353e8f3}{Link}} \\
+%     % \textbf{React-18}{  - CodeDamn | \href{https://codedamn.com/certificate/verify/d9865eb9b86417e632e359082674d2f58bc778b5}{Link}} \\
+%      \textbf{Responsive Web Design}{  - FreeCodeCamp | \href{https://freecodecamp.org/certification/gaurav89830/responsive-web-design}{Link}} \\
+%     }}
+%  \end{itemize}
+
+\end{document}
