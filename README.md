@@ -128,6 +128,20 @@ curl -s -X POST localhost:3131/api/compile \
 - **Slow first compile with Docker** — container startup adds ~1–2 s per
   compile; the local backend is noticeably snappier.
 
+## CI: auto-publish PDFs to Supabase Storage
+
+`.github/workflows/publish-resumes.yml` runs on every push to `main` that
+touches `resumes/**`: it compiles each `.tex` in a `texlive/texlive` container
+and uploads the PDFs (upsert) to the `resume-studio` Supabase Storage bucket
+via the storage REST API. It can also be run manually from the Actions tab
+(workflow_dispatch).
+
+One-time setup: add a repo secret named **`SUPABASE_SERVICE_ROLE_KEY`**
+(GitHub → repo → Settings → Secrets and variables → Actions → New repository
+secret) containing the Supabase *service_role* key (Supabase dashboard →
+Project Settings → API keys). The project URL and bucket name are set in the
+workflow file.
+
 ## Notes
 
 - This is a **personal** repo. Git identity is set locally

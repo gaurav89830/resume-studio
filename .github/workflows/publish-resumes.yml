@@ -1,0 +1,45 @@
+name: Publish resume PDFs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'resumes/**'
+      - '.github/workflows/publish-resumes.yml'
+  workflow_dispatch:
+
+jobs:
+  build-and-upload:
+    runs-on: ubuntu-latest
+    container: texlive/texlive:latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile every resume version
+        run: |
+          mkdir -p output
+          for tex in resumes/*.tex; do
+            echo "::group::compiling $tex"
+            pdflatex -interaction=nonstopmode -halt-on-error -output-directory=output "$tex"
+            echo "::endgroup::"
+          done
+          ls -lh output/*.pdf
+
+      - name: Upload PDFs to Supabase Storage
+        env:
+          SUPABASE_URL: https://kgplklezapcbilbhruuy.supabase.co
+          SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BUCKET: resume-studio
+        run: |
+          command -v curl >/dev/null || (apt-get update -qq && apt-get install -y -qq curl)
+          for pdf in output/*.pdf; do
+            file=$(basename "$pdf")
+            code=$(curl -s -o /tmp/resp -w '%{http_code}' -X POST \
+              "$SUPABASE_URL/storage/v1/object/$BUCKET/$file" \
+              -H "Authorization: Bearer $SUPABASE_KEY" \
+              -H "Content-Type: application/pdf" \
+              -H "x-upsert: true" \
+              --data-binary "@$pdf")
+            echo "$file -> HTTP $code"
+            if [ "$code" != "200" ]; then cat /tmp/resp; exit 1; fi
+          done
