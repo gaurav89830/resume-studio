@@ -9,6 +9,7 @@ const execFileAsync = promisify(execFile);
 const ROOT = path.join(__dirname, '..');
 const RESUMES_DIR = path.join(ROOT, 'resumes');
 const BUILD_DIR = path.join(ROOT, 'build');
+const PUBLISHED_DIR = path.join(ROOT, 'published');
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const PORT = process.env.PORT || 3131;
 const DOCKER_IMAGE = process.env.TEX_DOCKER_IMAGE || 'texlive/texlive:latest';
@@ -200,6 +201,29 @@ app.post('/api/compile', async (req, res) => {
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('X-Compile-Log-Lines', String(result.log.split('\n').length));
     res.send(result.pdf);
+  } catch (err) {
+    res.status(500).json({ error: String(err.message || err) });
+  }
+});
+
+// Compile the given source and drop the PDF into published/ (tracked in git,
+// picked up by the CI upload workflow on push).
+app.post('/api/publish', async (req, res) => {
+  const name = safeName(req.body.name);
+  if (!name) return res.status(400).json({ error: 'valid .tex name required' });
+  if (typeof req.body.content !== 'string') return res.status(400).json({ error: 'content required' });
+  if (!backend) await detectBackend();
+  if (!backend) return res.status(503).json({ error: 'no LaTeX compiler found' });
+
+  const job = compileChain.then(() => compile(req.body.content));
+  compileChain = job.catch(() => {});
+  try {
+    const result = await job;
+    if (!result.ok) return res.status(422).json({ error: 'compile failed', log: result.log });
+    const pdfName = name.replace(/\.tex$/, '.pdf');
+    await fs.mkdir(PUBLISHED_DIR, { recursive: true });
+    await fs.writeFile(path.join(PUBLISHED_DIR, pdfName), result.pdf);
+    res.json({ ok: true, path: 'published/' + pdfName });
   } catch (err) {
     res.status(500).json({ error: String(err.message || err) });
   }

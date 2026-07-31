@@ -4,35 +4,29 @@ on:
   push:
     branches: [main]
     paths:
-      - 'resumes/**'
+      - 'published/**'
       - '.github/workflows/publish-resumes.yml'
   workflow_dispatch:
 
 jobs:
-  build-and-upload:
+  upload:
     runs-on: ubuntu-latest
-    container: texlive/texlive:latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Compile every resume version
-        run: |
-          mkdir -p output
-          for tex in resumes/*.tex; do
-            echo "::group::compiling $tex"
-            pdflatex -interaction=nonstopmode -halt-on-error -output-directory=output "$tex"
-            echo "::endgroup::"
-          done
-          ls -lh output/*.pdf
-
-      - name: Upload PDFs to Supabase Storage
+      - name: Upload published PDFs to Supabase Storage
         env:
           SUPABASE_URL: https://kgplklezapcbilbhruuy.supabase.co
-          SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
           BUCKET: resume-studio
         run: |
-          command -v curl >/dev/null || (apt-get update -qq && apt-get install -y -qq curl)
-          for pdf in output/*.pdf; do
+          shopt -s nullglob
+          files=(published/*.pdf)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "published/ has no PDFs — nothing to upload"
+            exit 0
+          fi
+          for pdf in "${files[@]}"; do
             file=$(basename "$pdf")
             code=$(curl -s -o /tmp/resp -w '%{http_code}' -X POST \
               "$SUPABASE_URL/storage/v1/object/$BUCKET/$file" \

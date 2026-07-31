@@ -129,6 +129,7 @@
   <div id="status"><div class="dot"></div><span id="status-text">idle</span></div>
   <button id="compile-btn" title="Compile (Cmd+Enter)">Compile</button>
   <button id="download-btn" class="primary" disabled>Download PDF</button>
+  <button id="publish-btn" title="Compile and save PDF to published/ (uploaded to Supabase on git push)">Publish</button>
 </header>
 
 <main>
@@ -507,6 +508,30 @@ $('download-btn').addEventListener('click', () => {
   a.download = (currentFile || 'resume').replace(/\.tex$/, '') + '.pdf';
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+});
+
+$('publish-btn').addEventListener('click', async () => {
+  if (!currentFile) return;
+  setStatus('busy', 'publishing…');
+  $('publish-btn').disabled = true;
+  try {
+    const res = await api('/api/publish', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: currentFile, content: editor.getValue() }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (res.ok) {
+      setStatus('ok', 'published → ' + body.path + ' (commit & push to upload)');
+    } else {
+      showLog(body.log || body.error || 'publish failed');
+      setStatus('err', 'publish failed');
+    }
+  } catch {
+    setStatus('err', 'server unreachable');
+  } finally {
+    $('publish-btn').disabled = false;
+  }
 });
 
 document.addEventListener('keydown', (e) => {
