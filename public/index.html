@@ -72,7 +72,11 @@
   #search-input { width: 200px; padding: 4px 8px; }
   #search-count { font-size: 11px; color: #9aa1ad; min-width: 44px; text-align: center; }
   #search-bar button { padding: 3px 8px; font-size: 12px; }
-  .cm-search-match { background: rgba(210, 153, 34, .35); border-radius: 2px; }
+  .cm-search-match { background: rgba(210, 153, 34, .28); border-radius: 2px; }
+  .cm-search-active {
+    background: #ffb02e !important; color: #15181d !important;
+    border-radius: 2px; box-shadow: 0 0 0 1.5px #ffcf7d;
+  }
   .flash-line { background: rgba(79, 156, 249, .28) !important; }
 
   /* PDF viewer */
@@ -387,13 +391,15 @@ function scheduleCompile() {
 
 // ---------------- editor search (Cmd+F) ----------------
 
-const search = { marks: [], matches: [], idx: -1 };
+const search = { marks: [], matches: [], idx: -1, activeMark: null };
 
 function clearSearch() {
   search.marks.forEach((m) => m.clear());
+  if (search.activeMark) search.activeMark.clear();
   search.marks = [];
   search.matches = [];
   search.idx = -1;
+  search.activeMark = null;
   $('search-count').textContent = '';
 }
 
@@ -422,7 +428,9 @@ function gotoMatch(i) {
   if (!n) return;
   search.idx = ((i % n) + n) % n;
   const m = search.matches[search.idx];
-  editor.setSelection(m.from, m.to);
+  if (search.activeMark) search.activeMark.clear();
+  search.activeMark = editor.markText(m.from, m.to, { className: 'cm-search-active' });
+  editor.setCursor(m.to);
   editor.scrollIntoView({ from: m.from, to: m.to }, 100);
   $('search-count').textContent = `${search.idx + 1}/${n}`;
 }
