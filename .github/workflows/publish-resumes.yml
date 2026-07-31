@@ -37,6 +37,7 @@ jobs:
             code=$(curl -s -o /tmp/resp -w '%{http_code}' -X POST \
               "$SUPABASE_URL/storage/v1/object/$BUCKET/$file" \
               -H "Authorization: Bearer $SUPABASE_KEY" \
+              -H "apikey: $SUPABASE_KEY" \
               -H "Content-Type: application/pdf" \
               -H "x-upsert: true" \
               --data-binary "@$pdf")
