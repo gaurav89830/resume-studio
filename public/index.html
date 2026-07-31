@@ -33,11 +33,12 @@
   header .logo { font-weight: 700; font-size: 15px; letter-spacing: .3px; }
   header .logo span { color: var(--accent); }
 
-  select, button {
+  select, button, input[type=text] {
     background: #2b3038; color: var(--text);
     border: 1px solid var(--border); border-radius: 6px;
     padding: 6px 12px; font-size: 13px; cursor: pointer;
   }
+  input[type=text] { cursor: text; }
   button:hover, select:hover { border-color: var(--accent); }
   button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
   button.primary:hover { filter: brightness(1.1); }
@@ -54,16 +55,55 @@
   label.toggle { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #9aa1ad; cursor: pointer; user-select: none; }
 
   main { display: flex; flex: 1 1 auto; min-height: 0; }
-  #editor-pane { flex: 1; min-width: 0; display: flex; flex-direction: column; border-right: 1px solid var(--border); }
+  #editor-pane { flex: 1; min-width: 0; display: flex; flex-direction: column; border-right: 1px solid var(--border); position: relative; }
   #editor-pane .CodeMirror { flex: 1; height: auto; font-size: 13px; font-family: "SF Mono", Menlo, monospace; }
   #divider { flex: 0 0 5px; cursor: col-resize; background: var(--border); }
   #divider:hover { background: var(--accent); }
   #preview-pane { flex: 1; min-width: 0; display: flex; flex-direction: column; background: #14161a; }
-  #pdf-frame { flex: 1; border: 0; width: 100%; background: #14161a; }
+
+  /* Editor search bar */
+  #search-bar {
+    display: none; position: absolute; top: 6px; right: 14px; z-index: 20;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 8px; box-shadow: 0 4px 16px rgba(0,0,0,.5);
+    align-items: center; gap: 6px;
+  }
+  #search-bar.visible { display: flex; }
+  #search-input { width: 200px; padding: 4px 8px; }
+  #search-count { font-size: 11px; color: #9aa1ad; min-width: 44px; text-align: center; }
+  #search-bar button { padding: 3px 8px; font-size: 12px; }
+  .cm-search-match { background: rgba(210, 153, 34, .35); border-radius: 2px; }
+  .flash-line { background: rgba(79, 156, 249, .28) !important; }
+
+  /* PDF viewer */
+  #pdf-container {
+    flex: 1; overflow: auto; padding: 14px;
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+  }
+  .pdf-page {
+    position: relative; box-shadow: 0 2px 12px rgba(0,0,0,.6); background: #fff;
+  }
+  .pdf-page canvas { display: block; }
+  .textLayer {
+    position: absolute; inset: 0; overflow: hidden; line-height: 1;
+    text-align: initial; transform-origin: 0 0; forced-color-adjust: none;
+    caret-color: CanvasText;
+  }
+  .textLayer span, .textLayer br {
+    color: transparent; position: absolute; white-space: pre;
+    cursor: text; transform-origin: 0% 0%;
+  }
+  .textLayer ::selection { background: rgba(79, 156, 249, .4); }
+
   #pdf-empty {
     flex: 1; display: flex; align-items: center; justify-content: center;
     color: #6a7180; font-size: 14px; text-align: center; padding: 20px;
   }
+  #pdf-hint {
+    flex: 0 0 auto; text-align: center; font-size: 11px; color: #6a7180;
+    padding: 3px 0 5px; border-top: 1px solid #20242b; display: none;
+  }
+  #pdf-hint.visible { display: block; }
 
   #log-drawer {
     flex: 0 0 auto; max-height: 40%; overflow: auto; display: none;
@@ -88,19 +128,34 @@
 </header>
 
 <main>
-  <div id="editor-pane"><textarea id="editor"></textarea></div>
+  <div id="editor-pane">
+    <div id="search-bar">
+      <input type="text" id="search-input" placeholder="Find in source…">
+      <span id="search-count"></span>
+      <button id="search-prev" title="Previous (Shift+Enter)">&#9650;</button>
+      <button id="search-next" title="Next (Enter)">&#9660;</button>
+      <button id="search-close" title="Close (Esc)">&#10005;</button>
+    </div>
+    <textarea id="editor"></textarea>
+  </div>
   <div id="divider"></div>
   <div id="preview-pane">
     <div id="pdf-empty">Compile to see the PDF preview</div>
-    <iframe id="pdf-frame" style="display:none" title="PDF preview"></iframe>
+    <div id="pdf-container" style="display:none"></div>
+    <div id="pdf-hint">double-click anywhere on the PDF to jump to that spot in the source</div>
     <div id="log-drawer"></div>
   </div>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/stex/stex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/search/searchcursor.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
+
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
 const editor = CodeMirror.fromTextArea($('editor'), {
   mode: 'stex',
@@ -111,7 +166,7 @@ const editor = CodeMirror.fromTextArea($('editor'), {
 });
 
 let currentFile = null;
-let currentPdfUrl = null;
+let currentPdfBlob = null;
 let dirty = false;
 let compileTimer = null;
 let compileSeq = 0;
@@ -122,9 +177,10 @@ function setStatus(state, text) {
 }
 
 async function api(path, opts) {
-  const res = await fetch(path, opts);
-  return res;
+  return fetch(path, opts);
 }
+
+// ---------------- files ----------------
 
 async function loadFileList(selectName) {
   const res = await api('/api/files');
@@ -163,10 +219,130 @@ async function saveFile() {
   setStatus('ok', 'saved');
 }
 
+// ---------------- PDF rendering (pdf.js) ----------------
+
+let pdfDoc = null;
+// per rendered page: { viewport (scaled), scale, el } — used for click -> pt conversion
+let pageInfos = [];
+let renderSeq = 0;
+
+async function renderPdf(data) {
+  const seq = ++renderSeq;
+  const doc = await pdfjsLib.getDocument({ data }).promise;
+  if (seq !== renderSeq) return;
+  if (pdfDoc) pdfDoc.destroy();
+  pdfDoc = doc;
+  await layoutPdf();
+}
+
+async function layoutPdf() {
+  if (!pdfDoc) return;
+  const seq = renderSeq;
+  const container = $('pdf-container');
+  const prevScroll = container.scrollTop;
+  const dpr = window.devicePixelRatio || 1;
+  const availWidth = Math.max(200, container.clientWidth - 28);
+
+  const frag = document.createDocumentFragment();
+  const newInfos = [];
+
+  for (let n = 1; n <= pdfDoc.numPages; n++) {
+    const page = await pdfDoc.getPage(n);
+    if (seq !== renderSeq) return;
+    const base = page.getViewport({ scale: 1 });
+    const scale = availWidth / base.width;
+    const viewport = page.getViewport({ scale });
+
+    const pageDiv = document.createElement('div');
+    pageDiv.className = 'pdf-page';
+    pageDiv.dataset.page = n;
+    pageDiv.style.width = viewport.width + 'px';
+    pageDiv.style.height = viewport.height + 'px';
+    pageDiv.style.setProperty('--scale-factor', scale);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.floor(viewport.width * dpr);
+    canvas.height = Math.floor(viewport.height * dpr);
+    canvas.style.width = viewport.width + 'px';
+    canvas.style.height = viewport.height + 'px';
+    pageDiv.appendChild(canvas);
+
+    await page.render({
+      canvasContext: canvas.getContext('2d'),
+      viewport,
+      transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null,
+    }).promise;
+    if (seq !== renderSeq) return;
+
+    // selectable text layer
+    const textLayer = document.createElement('div');
+    textLayer.className = 'textLayer';
+    pageDiv.appendChild(textLayer);
+    pdfjsLib.renderTextLayer({
+      textContentSource: await page.getTextContent(),
+      container: textLayer,
+      viewport,
+      textDivs: [],
+    });
+
+    pageDiv.addEventListener('dblclick', (e) => jumpToSource(n, e, pageDiv));
+    newInfos.push({ el: pageDiv, scale });
+    frag.appendChild(pageDiv);
+  }
+
+  container.replaceChildren(frag);
+  pageInfos = newInfos;
+  container.scrollTop = prevScroll;
+  container.style.display = '';
+  $('pdf-empty').style.display = 'none';
+  $('pdf-hint').classList.add('visible');
+}
+
+let relayoutTimer = null;
+function scheduleRelayout() {
+  clearTimeout(relayoutTimer);
+  relayoutTimer = setTimeout(layoutPdf, 200);
+}
+window.addEventListener('resize', scheduleRelayout);
+
+// ---------------- PDF -> source jump (SyncTeX) ----------------
+
+let flashedLine = null;
+function flashEditorLine(line) {
+  if (flashedLine !== null) editor.removeLineClass(flashedLine, 'background', 'flash-line');
+  flashedLine = line;
+  editor.addLineClass(line, 'background', 'flash-line');
+  setTimeout(() => {
+    if (flashedLine === line) {
+      editor.removeLineClass(line, 'background', 'flash-line');
+      flashedLine = null;
+    }
+  }, 1600);
+}
+
+async function jumpToSource(pageNum, e, pageDiv) {
+  const info = pageInfos.find((p) => p.el === pageDiv);
+  if (!info) return;
+  const rect = pageDiv.getBoundingClientRect();
+  // css px -> PDF pt, origin top-left (what synctex expects)
+  const x = (e.clientX - rect.left) / info.scale;
+  const y = (e.clientY - rect.top) / info.scale;
+  const res = await api(`/api/synctex?page=${pageNum}&x=${x.toFixed(2)}&y=${y.toFixed(2)}`);
+  if (!res.ok) { setStatus('err', 'no source mapping'); return; }
+  const { line, column } = await res.json();
+  const ln = Math.max(0, line - 1);
+  editor.setCursor({ line: ln, ch: column || 0 });
+  editor.scrollIntoView({ line: ln, ch: 0 }, 120);
+  editor.focus();
+  flashEditorLine(ln);
+  setStatus('ok', 'jumped to line ' + line);
+}
+
+// ---------------- compile ----------------
+
 function showLog(text) {
   const drawer = $('log-drawer');
   if (!text) { drawer.classList.remove('visible'); drawer.textContent = ''; return; }
-  // Show only the error region of the LaTeX log to keep it readable
   const lines = text.split('\n');
   const errIdx = lines.findIndex((l) => l.startsWith('!'));
   const excerpt = errIdx >= 0 ? lines.slice(Math.max(0, errIdx - 2), errIdx + 15).join('\n') : lines.slice(-30).join('\n');
@@ -184,18 +360,13 @@ async function compileNow() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ content: editor.getValue() }),
     });
-    if (seq !== compileSeq) return; // a newer compile superseded this one
+    if (seq !== compileSeq) return; // superseded by a newer compile
     if (res.ok) {
-      const blob = await res.blob();
-      if (currentPdfUrl) URL.revokeObjectURL(currentPdfUrl);
-      currentPdfUrl = URL.createObjectURL(blob);
-      const frame = $('pdf-frame');
-      frame.src = currentPdfUrl + '#toolbar=0&navpanes=0&view=FitH';
-      frame.style.display = '';
-      $('pdf-empty').style.display = 'none';
+      currentPdfBlob = await res.blob();
       $('download-btn').disabled = false;
       showLog(null);
       setStatus('ok', 'compiled');
+      await renderPdf(new Uint8Array(await currentPdfBlob.arrayBuffer()));
     } else {
       const body = await res.json().catch(() => ({}));
       showLog(body.log || body.error || 'compile failed');
@@ -213,6 +384,80 @@ function scheduleCompile() {
   clearTimeout(compileTimer);
   compileTimer = setTimeout(compileNow, 1200);
 }
+
+// ---------------- editor search (Cmd+F) ----------------
+
+const search = { marks: [], matches: [], idx: -1 };
+
+function clearSearch() {
+  search.marks.forEach((m) => m.clear());
+  search.marks = [];
+  search.matches = [];
+  search.idx = -1;
+  $('search-count').textContent = '';
+}
+
+function runSearch(query) {
+  clearSearch();
+  if (!query) return;
+  const cur = editor.getSearchCursor(query, { line: 0, ch: 0 }, { caseFold: true });
+  while (cur.findNext()) {
+    search.matches.push({ from: cur.from(), to: cur.to() });
+    search.marks.push(editor.markText(cur.from(), cur.to(), { className: 'cm-search-match' }));
+  }
+  if (search.matches.length) {
+    // start from the match nearest the current cursor
+    const pos = editor.getCursor();
+    let start = search.matches.findIndex(
+      (m) => m.from.line > pos.line || (m.from.line === pos.line && m.from.ch >= pos.ch)
+    );
+    gotoMatch(start === -1 ? 0 : start);
+  } else {
+    $('search-count').textContent = '0/0';
+  }
+}
+
+function gotoMatch(i) {
+  const n = search.matches.length;
+  if (!n) return;
+  search.idx = ((i % n) + n) % n;
+  const m = search.matches[search.idx];
+  editor.setSelection(m.from, m.to);
+  editor.scrollIntoView({ from: m.from, to: m.to }, 100);
+  $('search-count').textContent = `${search.idx + 1}/${n}`;
+}
+
+function openSearch() {
+  const bar = $('search-bar');
+  bar.classList.add('visible');
+  const input = $('search-input');
+  const sel = editor.getSelection();
+  if (sel && !sel.includes('\n')) input.value = sel;
+  input.focus();
+  input.select();
+  if (input.value) runSearch(input.value);
+}
+
+function closeSearch() {
+  $('search-bar').classList.remove('visible');
+  clearSearch();
+  editor.focus();
+}
+
+let searchDebounce = null;
+$('search-input').addEventListener('input', (e) => {
+  clearTimeout(searchDebounce);
+  searchDebounce = setTimeout(() => runSearch(e.target.value), 120);
+});
+$('search-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); gotoMatch(search.idx + (e.shiftKey ? -1 : 1)); }
+  if (e.key === 'Escape') { e.preventDefault(); closeSearch(); }
+});
+$('search-next').addEventListener('click', () => gotoMatch(search.idx + 1));
+$('search-prev').addEventListener('click', () => gotoMatch(search.idx - 1));
+$('search-close').addEventListener('click', closeSearch);
+
+// ---------------- wiring ----------------
 
 editor.on('change', () => {
   dirty = true;
@@ -248,17 +493,20 @@ $('save-btn').addEventListener('click', saveFile);
 $('compile-btn').addEventListener('click', compileNow);
 
 $('download-btn').addEventListener('click', () => {
-  if (!currentPdfUrl) return;
+  if (!currentPdfBlob) return;
   const a = document.createElement('a');
-  a.href = currentPdfUrl;
+  a.href = URL.createObjectURL(currentPdfBlob);
   a.download = (currentFile || 'resume').replace(/\.tex$/, '') + '.pdf';
   a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 });
 
 document.addEventListener('keydown', (e) => {
   const mod = e.metaKey || e.ctrlKey;
   if (mod && e.key === 's') { e.preventDefault(); saveFile(); }
   if (mod && e.key === 'Enter') { e.preventDefault(); compileNow(); }
+  if (mod && e.key === 'f') { e.preventDefault(); openSearch(); }
+  if (mod && e.key === 'g') { e.preventDefault(); gotoMatch(search.idx + (e.shiftKey ? -1 : 1)); }
 });
 
 window.addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
@@ -269,7 +517,9 @@ window.addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); 
   const editorPane = $('editor-pane');
   let dragging = false;
   divider.addEventListener('mousedown', () => { dragging = true; document.body.style.userSelect = 'none'; });
-  window.addEventListener('mouseup', () => { dragging = false; document.body.style.userSelect = ''; });
+  window.addEventListener('mouseup', () => {
+    if (dragging) { dragging = false; document.body.style.userSelect = ''; scheduleRelayout(); }
+  });
   window.addEventListener('mousemove', (e) => {
     if (!dragging) return;
     const pct = (e.clientX / window.innerWidth) * 100;

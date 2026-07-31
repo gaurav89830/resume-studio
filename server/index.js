@@ -64,7 +64,7 @@ function safeName(name) {
 }
 
 async function runPdflatex(jobDir) {
-  const args = ['-interaction=nonstopmode', '-halt-on-error', '-output-directory=.', 'main.tex'];
+  const args = ['-synctex=1', '-interaction=nonstopmode', '-halt-on-error', '-output-directory=.', 'main.tex'];
   if (backend.type === 'local') {
     return execFileAsync('pdflatex', args, { cwd: jobDir, timeout: COMPILE_TIMEOUT_MS });
   }
@@ -137,6 +137,46 @@ app.delete('/api/files/:name', async (req, res) => {
   if (!name) return res.status(400).json({ error: 'invalid file name' });
   await fs.rm(path.join(RESUMES_DIR, name), { force: true });
   res.json({ ok: true });
+});
+
+// Reverse SyncTeX lookup: PDF position (page, x, y in pt, origin top-left) -> source line.
+// Uses the .synctex.gz left in the job dir by the last successful compile.
+app.get('/api/synctex', async (req, res) => {
+  const page = parseInt(req.query.page, 10);
+  const x = parseFloat(req.query.x);
+  const y = parseFloat(req.query.y);
+  if (!Number.isFinite(page) || !Number.isFinite(x) || !Number.isFinite(y)) {
+    return res.status(400).json({ error: 'page, x, y required' });
+  }
+  const jobDir = path.join(BUILD_DIR, 'job');
+  const pdfPath = path.join(jobDir, 'main.pdf');
+  try {
+    await fs.access(pdfPath);
+  } catch {
+    return res.status(404).json({ error: 'no compiled pdf yet' });
+  }
+  try {
+    let stdout;
+    if (backend && backend.type === 'docker') {
+      ({ stdout } = await execFileAsync(
+        'docker',
+        ['run', '--rm', '--network=none', '-v', `${jobDir}:/work`, '-w', '/work', DOCKER_IMAGE,
+         'synctex', 'edit', '-o', `${page}:${x}:${y}:main.pdf`],
+        { timeout: 10_000 }
+      ));
+    } else {
+      ({ stdout } = await execFileAsync('synctex', ['edit', '-o', `${page}:${x}:${y}:main.pdf`], {
+        cwd: jobDir,
+        timeout: 10_000,
+      }));
+    }
+    const line = parseInt((stdout.match(/^Line:(\d+)/m) || [])[1], 10);
+    const column = parseInt((stdout.match(/^Column:(-?\d+)/m) || [])[1], 10);
+    if (!Number.isFinite(line)) return res.status(404).json({ error: 'no mapping found' });
+    res.json({ line, column: Number.isFinite(column) && column > 0 ? column : 0 });
+  } catch (err) {
+    res.status(500).json({ error: String(err.message || err) });
+  }
 });
 
 app.post('/api/compile', async (req, res) => {
