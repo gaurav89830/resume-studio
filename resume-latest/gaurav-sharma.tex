@@ -53,8 +53,8 @@
 \addtolength{\oddsidemargin}{-0.5in}
 \addtolength{\evensidemargin}{-0.5in}
 \addtolength{\textwidth}{1in}
-\addtolength{\topmargin}{-.575in}
-\addtolength{\textheight}{1.15in}
+\addtolength{\topmargin}{-.5in}
+\addtolength{\textheight}{1.0in}
 
 \urlstyle{same}
 
@@ -86,20 +86,18 @@
     \end{tabular*}\vspace{-7pt}
 }
 
-\newcommand{\resumeSubheadingCompany}[5]{
+\newcommand{\resumeSubheadingCompany}[4]{
   \vspace{-2pt}\item
     \begin{tabular*}{0.97\textwidth}[t]{l@{\extracolsep{\fill}}r}
       \textbf{\large\color{NavyBlue}#1} & #2 \\
-      \textit{\small#3} & \\
-      \textit{\small#4} & \textit{\small #5} \\
+      \textit{\small#3} & \textit{\small #4} \\
     \end{tabular*}\vspace{-7pt}
 }
 
-\newcommand{\resumeCompanyHeading}[3]{
+\newcommand{\resumeCompanyHeading}[2]{
   \vspace{-2pt}\item
     \begin{tabular*}{0.97\textwidth}[t]{l@{\extracolsep{\fill}}r}
       \textbf{\large\color{NavyBlue}#1} & #2 \\
-      \textit{\small#3} & \\
     \end{tabular*}\vspace{-7pt}
 }
 
@@ -155,8 +153,8 @@
 \section{Experience}
   \resumeSubHeadingListStart
       \resumeSubheadingCompany
-      {Intuit}{}
-      {Onsite - Bangalore}{Software Engineer}{Jan 2026 -- Present}
+      {Intuit}{Onsite - Bangalore}
+      {Software Engineer}{Jan 2026 -- Present}
 \resumeItemListStart
         \resumeItem{Rebuilt the inbound SMS path from synchronous Twilio webhook handling into an Apache Pulsar-backed producer-consumer pipeline with DLQ replay, skip controls, and an end-to-end integration test suite.}
         \resumeItem{Shipped two-way messaging with MMS/RCS support to handle \textbf{1M+ events}, including authenticated Twilio media, document-service integration, and marketing-consent capture.}
@@ -165,7 +163,7 @@
 \resumeItemListEnd
 \vspace{5pt}
 \resumeCompanyHeading
-      {Intervue (Shark Tank S3)}{}{Onsite - Bangalore}
+      {Intervue (Shark Tank S3)}{Onsite - Bangalore}
 \resumeSubSubheading
       {SDE-1}{Oct 2024 -- Jan 2026}
 \resumeItemListStart
