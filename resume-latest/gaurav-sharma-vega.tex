@@ -1,0 +1,151 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{textcomp}
+\usepackage{tgtermes}
+\usepackage{color}
+\definecolor{accent}{RGB}{47,84,150}
+\usepackage[paperwidth=210mm,paperheight=297mm,left=0.34in,right=0.34in,top=0.12in,bottom=0.1in]{geometry}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+
+\tolerance=1500
+\emergencystretch=1.2em
+\hyphenpenalty=50
+\doublehyphendemerits=5000
+\finalhyphendemerits=5000
+\hbadness=10000
+\vbadness=10000
+
+\newlength{\secPre}\setlength{\secPre}{7pt}
+\newlength{\headRule}\setlength{\headRule}{1.15pt}
+\newlength{\ruleBody}\setlength{\ruleBody}{4.5pt}
+\newlength{\jobPre}\setlength{\jobPre}{13.5pt}
+\newlength{\projPre}\setlength{\projPre}{8.5pt}
+
+\newcommand{\bodyfont}{\fontsize{10.2}{12}\selectfont}
+\newcommand{\smallfont}{\fontsize{8.7}{11}\selectfont}
+\newcommand{\companyfont}{\fontsize{11.5}{13}\selectfont}
+\newcommand{\m}[1]{\textbf{#1}}
+
+\newif\ifafterjob
+\newif\iffirstjob
+
+\newcommand{\urllink}[2]{\pdfstartlink attr{/Border [0 0 0]} user{/Subtype /Link /A << /S /URI /URI (#1) >>}#2\pdfendlink}
+\newcommand{\cvrow}[2]{{\parfillskip=0pt \rightskip=0pt plus 1fil\relax
+  \noindent #1\hfill #2\par}}
+\newcommand{\cvsection}[1]{%
+  \par\vspace{\secPre}%
+  {\color{accent}\fontsize{12.6}{14}\selectfont\scshape #1}\par\nopagebreak\firstjobtrue
+  \vspace{\headRule}%
+  {\color{black}\hrule height 0.5pt}%
+  \vspace{\ruleBody}%
+}
+\newcommand{\cvjob}[4]{%
+  \iffirstjob\firstjobfalse\else\vspace{\jobPre}\fi%
+  \cvrow{\companyfont\textbf{#1}}{\smallfont #2}%
+  \vspace{-2.2pt}%
+  \cvrow{\smallfont\textit{#3}}{\smallfont\textit{#4}}%
+  \afterjobtrue
+}
+\newcommand{\cvproject}[2]{%
+  \ifafterjob\vspace{3pt}\afterjobfalse\else\vspace{\projPre}\fi
+  \cvrow{\bodyfont\textbf{#1} \textbar{} \textit{#2}}{}%
+}
+\newcommand{\cvprojectn}[1]{%
+  \ifafterjob\vspace{3pt}\afterjobfalse\else\vspace{\projPre}\fi
+  \cvrow{\bodyfont\textbf{#1}}{}%
+}
+\newcommand{\cvnote}[1]{%
+  \ifafterjob\vspace{3pt}\afterjobfalse\else\vspace{1pt}\fi
+  \cvrow{\bodyfont #1}{}%
+}
+
+\newlength{\bullw}
+\newlength{\bullsep}
+\setlength{\bullsep}{6.5pt}
+\newenvironment{cvbullets}{%
+  \settowidth{\bullw}{\bodyfont\textbullet}%
+  \ifafterjob\vspace{2.2pt}\afterjobfalse\fi
+  \begin{list}{\bodyfont\textbullet}{%
+    \setlength{\labelwidth}{\bullw}%
+    \setlength{\labelsep}{\bullsep}%
+    \setlength{\leftmargin}{\dimexpr\bullw+\bullsep\relax}%
+    \setlength{\itemindent}{0pt}%
+    \setlength{\itemsep}{3.2pt}%
+    \setlength{\parsep}{0pt}%
+    \setlength{\topsep}{0pt}%
+    \setlength{\partopsep}{0pt}%
+  }}{\end{list}}
+
+\begin{document}
+
+{\centering
+{\color{accent}\fontsize{21}{23}\selectfont\bfseries Gaurav Sharma}\par\vspace{1.5pt}
+{\smallfont Bengaluru, India \textbar{} +91 8527990581 \textbar{} \urllink{mailto:gaurav89830@gmail.com}{gaurav89830@gmail.com} \textbar{} \urllink{https://linkedin.com/in/gaurav89830}{linkedin.com/in/gaurav89830} \textbar{} \urllink{https://github.com/gaurav89830}{github.com/gaurav89830} \textbar{} \urllink{https://www.gcomaster.com}{gcomaster.com}\par}%
+\par}
+
+\cvsection{Summary}
+{\bodyfont Software Engineer with 2+ years building high-throughput messaging systems and retiring the legacy services around them. Owns the inbound SMS and RCS path on Intuit's notification platform, where Java services write into a Pulsar pipeline that lands events in the data lake. Works in Java on event-driven microservices, and takes cost and latency out of production.\par}
+
+\cvsection{Technical Skills}
+{\bodyfont
+\cvrow{\textbf{Languages:} Java, TypeScript, JavaScript, SQL}{}
+\cvrow{\textbf{Frameworks \& Runtimes:} Spring Boot, Spring MVC, Hibernate/JPA, Node.js, Express.js, React, Next.js}{}
+\cvrow{\textbf{Messaging:} Apache Kafka, Apache Pulsar, AWS SQS}{}
+\cvrow{\textbf{Databases \& Caching:} PostgreSQL, MySQL, DynamoDB, Redis, MongoDB}{}
+\cvrow{\textbf{Cloud \& DevOps:} AWS (Lambda, S3, DAX), Docker, Kubernetes, Jenkins, Git, Linux}{}
+\cvrow{\textbf{Concepts:} Distributed Systems, Microservices, System Design, REST APIs, Event-Driven Architecture, Idempotency, Observability}{}\par
+}
+
+\cvsection{Experience}
+
+\cvjob{Intuit}{Jan 2026 -- Present}{Software Engineer}{Bengaluru, India}
+\cvproject{Inbound messaging pipeline}{Java, Apache Pulsar, AWS SQS, S3}
+\begin{cvbullets}
+  \item Rebuilt the inbound SMS path from a synchronous Twilio webhook handler into a Pulsar-backed pipeline with dead-letter replay and per-sender bypass rules, covered by an end-to-end integration suite.
+  \item Shipped two-way MMS and RCS messaging with authenticated media and consent capture, plus an SQS fallback on 0.5\% of traffic.
+\end{cvbullets}
+\cvproject{Twilio Verify migration and the data lake}{Kafka, Flink, Databricks}
+\begin{cvbullets}
+  \item Led the migration end to end: design doc, 14-day shadow validation against a parallel data-lake topic, the production cutover, and removal of the legacy webhook handler, deleting 1,870 lines of code.
+  \item Reworked the Kafka producer's failure handling in response to an event-loss incident, so the stream stopped dropping events.
+  \item Built the delivery-event pipelines that land notification events in the data lake, with Flink aggregate jobs and Databricks analytics.
+\end{cvbullets}
+\cvproject{Notification infrastructure: cost, throughput and admin}{AWS DAX, DynamoDB}
+\begin{cvbullets}
+  \item Retired a DAX cluster behind the notification admin tooling after production validation, cutting about \m{\$91K} a year of AWS spend.
+  \item Cut the interval at which services polled for config changes from 5 minutes to 60 seconds, and raised the e-signature throttle from \m{25 to 250 TPS}.
+  \item Shipped safelist auto-expiry at a \m{7-day} TTL with bulk safelisting and number blocking, and revamped the notification admin console, closing a gap where safelisted numbers stayed live forever.
+\end{cvbullets}
+\cvproject{Fraud blocks, preview APIs and internal tooling}{Twilio Fraud Guard, Java, MCP}
+\begin{cvbullets}
+  \item Captured Twilio Fraud Guard blocks into the data lake, surfacing \m{1,028} blocked SMS messages, about 7.7\% of matched traffic, to Trust and Safety for the first time.
+  \item Moved the preview APIs onto their own service, reaching about 100\% parity with the legacy service across 7,327 side-by-side comparisons, up from 95.35\%.
+  \item Built a config-driven library that exposes existing REST endpoints as MCP tools with safety controls, so internal services become agent-callable without code changes.
+\end{cvbullets}
+
+\cvjob{Intervue.io}{Oct 2024 -- Jan 2026}{Software Engineer}{Bengaluru, India}
+\cvnote{Early engineer at an early-stage HR-tech startup (Shark Tank India, Season 3); shipped across backend, frontend, infra and integrations.}
+\cvproject{Public API, ATS integrations and core hiring flow}{Node.js, TypeScript, Express}
+\begin{cvbullets}
+  \item Engineered the public API and the ATS integrations (Workable, Lever, Zoho Recruit and custom ATS) that carry \m{\$250K+} in revenue.
+  \item Found and fixed the bottleneck in the legacy hiring path, cutting p99 from \m{7s to 90ms}, a 98.7\% reduction.
+  \item Moved asynchronous jobs off the application server onto a queue-backed service, lifting throughput by \m{60\%} and absorbing peak traffic.
+\end{cvbullets}
+\cvproject{RAG-assisted role creation and interview monitoring}{Node.js, S3}
+\begin{cvbullets}
+  \item Redesigned role creation with retrieval-augmented generation and a review dashboard, cutting SME effort by \m{40\%}.
+  \item Shipped real-time interview monitoring with automated S3 snapshots and LLM analysis, \m{halving manual review}.
+\end{cvbullets}
+
+\cvjob{Intervue.io}{Mar 2024 -- Sep 2024}{Software Engineer Intern}{Bengaluru, India}
+\begin{cvbullets}
+  \item Revamped the mock interview and payment flows in Next.js, \m{doubling form completions}.
+  \item Automated repetitive ops workflows and data ingestion with internal tools, cutting manual workload by \m{60\%} and letting key account managers operate at scale.
+\end{cvbullets}
+
+\cvsection{Education}
+\cvrow{\bodyfont\textbf{GGSIPU, New Delhi} \textbar{} \textit{B.Tech, Information Technology, CGPA 9.1}}{\smallfont Aug 2020 -- Jul 2024}
+
+\end{document}
