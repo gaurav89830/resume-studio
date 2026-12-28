@@ -32,3 +32,24 @@ docker pull texlive/texlive:latest  # or Docker
 Add a repo secret **`SUPABASE_KEY`** (Supabase dashboard → Project Settings → API keys → Secret key). The GitHub Action uploads `resume-published/` to the `resume-studio` bucket on every push to `main`.
 
 Flow: edit → **Publish** → commit + push → Action uploads → PDF is live.
+
+## Formats
+
+Two resume formats live in `resume-latest/`, one `.tex` each. Each appears in the
+versions dropdown and publishes to its own PDF, so either can be published
+without touching the other.
+
+| Format | Source | Published PDF | What it is |
+| --- | --- | --- | --- |
+| Jake | `resume-latest/gaurav-sharma-jake.tex` | `resume-published/gaurav-sharma-jake.pdf` | The Jake's-template layout, serif, single column. This is the layout the site has served so far. |
+| Vega | `resume-latest/gaurav-sharma-vega.tex` | `resume-published/gaurav-sharma-vega.pdf` | The newer layout, two-tone blue accent (#2F5496), denser. Not approved for public or portal use yet. |
+
+`resume-published/gaurav-sharma.pdf` is kept as a stable filename for links that
+already point at it, including the Resume button on gcomaster.com. It currently
+holds the Jake layout. Do not repoint it at another format without changing the
+site first.
+
+**Naming rule.** Internal file names always carry the format: `-jake`, `-vega`.
+Never a version number, never a colour word. Anything uploaded to a job portal is
+renamed to `gaurav-sharma-resume.pdf`, lowercase, whatever the format behind it,
+because that is the name the ATS sees.
